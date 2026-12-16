@@ -508,6 +508,7 @@ html[lang="ne"] .church-tag{ text-transform:none; letter-spacing:0; font-size:12
 .church-acts{ display:flex; flex-wrap:wrap; gap:8px; }
 .church-act{ padding:10px 18px; }
 .church-nomap{ margin:0; color:var(--muted); font-size:14px; }
+.church-sharebox{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:4px; background:var(--paper-soft); color:var(--ink); font:14px/1.5 'Work Sans', 'NH Deva Sans', sans-serif; resize:none; }
 .church-ask{ align-self:flex-start; color:var(--ink); font-size:14px; text-decoration:underline; text-underline-offset:3px; padding:4px 0; }
 
 /* a chosen church is the only one left in the list, with two ways back to all of them */

@@ -295,12 +295,50 @@
       setText(btn, 'Copied. Paste it in a message', 'कपी भयो। सन्देशमा टाँस्नुहोस्');
       setTimeout(function () { setText(btn, label, labelNp); }, 3000);
     };
+    // No share sheet, and copying not allowed: the message is shown in the card
+    // to copy by hand. Never a pop-up from the browser.
+    var showIt = function () {
+      var more = btn.closest ? btn.closest('.church-more') : null;
+      if (!more) return;
+      var box = more.querySelector('.church-sharebox');
+      if (!box) {
+        box = document.createElement('textarea');
+        box.className = 'church-sharebox';
+        box.readOnly = true;
+        box.rows = lines.length + 2;
+        box.setAttribute('aria-label', np ? 'पठाउने सन्देश' : 'Message to send');
+        more.appendChild(box);
+      }
+      box.value = all;
+      box.focus();
+      box.select();
+      setText(btn, 'Copy the text below', 'तलको पाठ कपी गर्नुहोस्');
+      setTimeout(function () { setText(btn, label, labelNp); }, 4000);
+    };
+    // Copying the older way, for pages the browser does not let use the clipboard directly.
+    var oldCopy = function () {
+      var t = document.createElement('textarea');
+      t.value = all;
+      t.setAttribute('readonly', '');
+      t.style.position = 'fixed';
+      t.style.top = '0';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      t.setSelectionRange(0, all.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t);
+      if (ok) copied(); else showIt();
+    };
     if (navigator.share) {
-      navigator.share({ title: name, text: lines.join('\n'), url: link }).catch(function () {});
+      navigator.share({ title: name, text: lines.join('\n'), url: link }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') oldCopy(); // closing the share sheet is not a failure
+      });
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(all).then(copied, function () { window.prompt(name, link); });
+      navigator.clipboard.writeText(all).then(copied, oldCopy);
     } else {
-      window.prompt(name, link);
+      oldCopy();
     }
   }
   function render() {
