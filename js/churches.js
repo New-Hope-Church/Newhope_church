@@ -210,13 +210,36 @@
       m.on('click', function () { select(c, 'pin'); });
       // the name beside the pin, without the words every church shares; pressing the name
       // chooses the church too (Leaflet passes a press on the name to the pin)
-      m.bindTooltip(text('span', '', shortName(c.name), shortNameNe(c.name_ne) || shortName(c.name)),
-        { permanent: true, direction: 'right', offset: [13, -25], className: 'church-label', interactive: true });
+      m.nhLabel = text('span', '', shortName(c.name), shortNameNe(c.name_ne) || shortName(c.name));
+      m.nhSide = '';
       m.addTo(map);
       pins[c.id] = m;
     });
     root.setAttribute('data-view', 'all');
+    map.on('zoomend', placeLabels);
     showAll(false);
+    placeLabels();
+  }
+  // A name goes to the right of its pin, unless another pin sits just to the
+  // right on about the same line: then it goes to the left, so two names never
+  // cover each other. Worked out again whenever the map is zoomed.
+  function placeLabels() {
+    if (!map) return;
+    var ids = Object.keys(pins);
+    var at = {};
+    ids.forEach(function (id) { at[id] = map.latLngToContainerPoint(pins[id].getLatLng()); });
+    ids.forEach(function (id) {
+      var crowded = ids.some(function (o) {
+        var dx = at[o].x - at[id].x;
+        return o !== id && Math.abs(at[o].y - at[id].y) < 28 && dx > 0 && dx < 150;
+      });
+      var side = crowded ? 'left' : 'right';
+      var m = pins[id];
+      if (m.nhSide === side) return;
+      m.nhSide = side;
+      m.unbindTooltip();
+      m.bindTooltip(m.nhLabel, { permanent: true, direction: side, offset: [side === 'left' ? -13 : 13, -25], className: 'church-label', interactive: true });
+    });
   }
   function shortName(n) { return n.replace(/^New Hope\s+/i, '').replace(/\s+Church$/i, '') || n; }
   function shortNameNe(n) { return n ? (n.replace(/^न्य[ुू]\s*ह[ाो]+[ेे]?प\s+/, '').replace(/\s+चर्च$/, '') || n) : ''; }
