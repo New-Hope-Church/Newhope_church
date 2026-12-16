@@ -196,7 +196,7 @@
     // the wheel moves the page until the map has been clicked
     map.on('click', function () { map.scrollWheelZoom.enable(); });
     mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
-    if (allBtn) allBtn.addEventListener('click', showAllChurches);
+    if (allBtn) allBtn.addEventListener('click', clearChoice);
     churches.forEach(function (c) {
       if (!hasPoint(c)) return;
       var m = L.marker([c.lat, c.lng], { icon: pinIcon(false), title: c.name, alt: c.name, keyboard: true });
@@ -270,6 +270,13 @@
       btn.appendChild(hasPoint(c) ? text('span', 'church-hint', 'Show on the map', 'नक्सामा हेर्नुहोस्') : text('span', 'church-hint', 'More', 'थप'));
       btn.addEventListener('click', function () { select(c, 'list'); });
       item.appendChild(btn);
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'church-close';
+      x.textContent = '\u00d7';
+      x.setAttribute('aria-label', lang() === 'np' ? 'सबै चर्च देखाउनुहोस्' : 'Show all churches');
+      x.addEventListener('click', clearChoice);
+      item.appendChild(x);
 
       // what a visitor does next, shown for the chosen church only
       var more = document.createElement('div');
@@ -306,18 +313,38 @@
       item.appendChild(more);
       listEl.appendChild(item);
     });
+    var all = text('button', 'church-showall', 'Show all ' + churches.length + ' churches', 'सबै ' + npDigits(churches.length) + ' चर्च देखाउनुहोस्');
+    all.type = 'button';
+    all.addEventListener('click', clearChoice);
+    listEl.appendChild(all);
+    listEl.classList.toggle('one', !!selected);
+  }
+
+  // Back to every church: the list in full, and the map of all of them.
+  function clearChoice() {
+    listEl.classList.remove('one');
+    if (ownMapFailed) return; // the Google map always needs a church: only the list opens up
+    selected = null;
+    Array.prototype.forEach.call(listEl.querySelectorAll('.church-item'), function (item) {
+      item.classList.remove('active');
+      var b = item.querySelector('.church-pick'), m = item.querySelector('.church-more');
+      if (b) b.setAttribute('aria-expanded', 'false');
+      if (m) m.hidden = true;
+    });
+    Object.keys(pins).forEach(function (id) { pins[id].setIcon(pinIcon(false)); pins[id].setZIndexOffset(0); });
+    showAllChurches();
   }
 
   // from: 'list' (a card was pressed), 'pin' (a pin on the map), 'near', or 'start'
   function select(c, from) {
     selected = c;
-    Array.prototype.forEach.call(listEl.children, function (item) {
+    listEl.classList.add('one'); // only the chosen church stays in the list, until it is closed
+    Array.prototype.forEach.call(listEl.querySelectorAll('.church-item'), function (item) {
       var on = item.getAttribute('data-id') === c.id;
       item.classList.toggle('active', on);
       var b = item.querySelector('.church-pick'), m = item.querySelector('.church-more');
       if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
       if (m) m.hidden = !on;
-      if (on && from === 'pin' && item.scrollIntoView) item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     Object.keys(pins).forEach(function (id) {
       pins[id].setIcon(pinIcon(id === c.id));
