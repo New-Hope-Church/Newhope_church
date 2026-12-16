@@ -452,6 +452,21 @@ img{ max-width: 100%; display: block; }
 .church-pin.on .pin-body{ fill:#111; stroke:#fff; }
 .church-pin.on .pin-cross{ fill:#fff; }
 .church-pin:focus-visible{ outline:3px solid #1a73e8; outline-offset:2px; border-radius:4px; }
+/* dark theme: the map of all churches turns dark too. The map pictures are light, so
+   they are turned inside out and the colours brought back round; the pins, names and
+   buttons on the map change to match. Google's map keeps its own look. */
+:root[data-theme="dark"] #church-map{ background:#1b1b1b; }
+:root[data-theme="dark"] #church-map .leaflet-tile-pane{ filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.6); }
+:root[data-theme="dark"] .church-pin .pin-body{ fill:#111; stroke:#fff; }
+:root[data-theme="dark"] .church-pin .pin-cross{ fill:#fff; }
+:root[data-theme="dark"] .church-pin.on .pin-body{ fill:#fff; stroke:#111; }
+:root[data-theme="dark"] .church-pin.on .pin-cross{ fill:#111; }
+:root[data-theme="dark"] .leaflet-tooltip.church-label{ background:#1b1b1b; color:#f2f2f2; border-color:rgba(255,255,255,.3); }
+:root[data-theme="dark"] .leaflet-tooltip.church-label:hover{ background:#fff; color:#111; border-color:#fff; }
+:root[data-theme="dark"] #church-map .leaflet-bar a{ background:#1b1b1b; color:#f2f2f2; border-bottom-color:#444; }
+:root[data-theme="dark"] #church-map .leaflet-bar a:hover{ background:#333; }
+:root[data-theme="dark"] #church-map .leaflet-control-attribution{ background:rgba(20,20,20,.8); color:#bbb; }
+:root[data-theme="dark"] #church-map .leaflet-control-attribution a{ color:#ddd; }
 /* Google's map of the chosen church (and the only map when our own cannot be drawn) */
 #church-frame{ display:block; flex:1 1 auto; width:100%; min-height:0; border:0; }
 .church-frame-note{ margin:0; padding:64px 20px; text-align:center; color:var(--muted); }
