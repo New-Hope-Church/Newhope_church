@@ -23,6 +23,8 @@
   var pins = {};        // church id -> marker
   var youPin = null;    // where the visitor is, after "nearest me"
   var allBtn = document.getElementById('church-all');
+  var bar = document.getElementById('church-bar');      // above Google's map: the way back, and "Open in Google Maps"
+  var openLink = document.getElementById('church-open');
   var frame = null;     // Google's map of the chosen church
   var frameNote = null;
   var ownMapFailed = false; // our own map could not be drawn: only the Google map is used
@@ -139,6 +141,7 @@
       if (!ownMapFailed) return showAllChurches();
       frame.hidden = true;
       frameNote.hidden = false;
+      if (bar) bar.hidden = true;
       return;
     }
     // t=h: the satellite picture with road and place names on it
@@ -149,6 +152,9 @@
     frameNote.hidden = true;
     mapEl.hidden = true;
     if (allBtn) allBtn.hidden = ownMapFailed;
+    // the same place in the Google Maps app or site, with everything Google offers there
+    if (openLink) openLink.href = 'https://www.google.com/maps/search/?api=1&query=' + c.lat + ',' + c.lng;
+    if (bar) bar.hidden = false;
     root.setAttribute('data-view', 'one');
   }
   // Back to our own map with every church on it.
@@ -156,7 +162,7 @@
     if (!map) return;
     if (frame) { frame.hidden = true; frameNote.hidden = true; }
     mapEl.hidden = false;
-    if (allBtn) allBtn.hidden = true;
+    if (bar) bar.hidden = true;
     root.setAttribute('data-view', 'all');
     map.invalidateSize();
     showAll(false);
@@ -171,6 +177,7 @@
     youPin = null;
     mapEl.hidden = true;
     if (allBtn) allBtn.hidden = true;
+    if (bar) bar.hidden = true;
     root.setAttribute('data-map', 'google');
     var c = selected || churches.filter(hasPoint)[0] || churches[0];
     if (c) select(c, 'start');

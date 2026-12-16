@@ -67,7 +67,10 @@
       <!-- map with a pin for every church, and the list; filled in by js/churches.js from the church app -->
       <div class="map-picker" id="church-picker" data-v="2026.12.16.1">
         <div class="map-frame-wrap">
-          <button type="button" class="church-all" id="church-all" hidden data-en="← All churches" data-np="← सबै चर्च">← All churches</button>
+          <div class="church-bar" id="church-bar" hidden>
+            <button type="button" class="church-all" id="church-all" data-en="← All churches" data-np="← सबै चर्च">← All churches</button>
+            <a class="church-open" id="church-open" href="https://www.google.com/maps" target="_blank" rel="noopener" data-en="Open in Google Maps ↗" data-np="Google Maps मा खोल्नुहोस् ↗">Open in Google Maps ↗</a>
+          </div>
           <div id="church-map" role="region" aria-label="Map of our churches"></div>
         </div>
         <div class="church-list" id="church-list">
