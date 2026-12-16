@@ -506,6 +506,8 @@ html[lang="ne"] .church-tag{ text-transform:none; letter-spacing:0; font-size:12
   font:600 12px/1.5 'Work Sans', 'NH Deva Sans', sans-serif; box-shadow:0 1px 3px rgba(0,0,0,.25); white-space:nowrap;
 }
 .leaflet-tooltip.church-label::before{ display:none; }
+.leaflet-tooltip.church-label{ cursor:pointer; pointer-events:auto; }
+.leaflet-tooltip.church-label:hover{ background:#111; color:#fff; border-color:#111; }
 .church-all{
   flex:none; display:block; width:100%; text-align:left; padding:10px 14px;
   border:0; border-bottom:1px solid var(--line); background:var(--paper); color:var(--ink);

@@ -200,9 +200,10 @@
       if (!hasPoint(c)) return;
       var m = L.marker([c.lat, c.lng], { icon: pinIcon(false), title: c.name, alt: c.name, keyboard: true });
       m.on('click', function () { select(c, 'pin'); });
-      // the name beside the pin, without the words every church shares
+      // the name beside the pin, without the words every church shares; pressing the name
+      // chooses the church too (Leaflet passes a press on the name to the pin)
       m.bindTooltip(text('span', '', shortName(c.name), shortNameNe(c.name_ne) || shortName(c.name)),
-        { permanent: true, direction: 'right', offset: [13, -25], className: 'church-label', interactive: false });
+        { permanent: true, direction: 'right', offset: [13, -25], className: 'church-label', interactive: true });
       m.addTo(map);
       pins[c.id] = m;
     });
