@@ -19,6 +19,7 @@
   var map = null;       // the Leaflet map (null when the library did not load)
   var pins = {};        // church id -> marker
   var youPin = null;    // where the visitor is, after "nearest me"
+  var allBtn = document.getElementById('church-all');
 
   var churches = [];
   var selected = null;
@@ -116,15 +117,21 @@
     // the wheel moves the page until the map has been clicked
     map.on('click', function () { map.scrollWheelZoom.enable(); });
     mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
+    if (allBtn) allBtn.addEventListener('click', function () { showAll(true); allBtn.hidden = true; });
     churches.forEach(function (c) {
       if (!hasPoint(c)) return;
       var m = L.marker([c.lat, c.lng], { icon: pinIcon(false), title: c.name, alt: c.name, keyboard: true });
       m.on('click', function () { select(c, 'pin'); });
+      // the name beside the pin, without the words every church shares
+      m.bindTooltip(text('span', '', shortName(c.name), shortNameNe(c.name_ne) || shortName(c.name)),
+        { permanent: true, direction: 'right', offset: [10, -20], className: 'church-label', interactive: false });
       m.addTo(map);
       pins[c.id] = m;
     });
     showAll(false);
   }
+  function shortName(n) { return n.replace(/^New Hope\s+/i, '').replace(/\s+Church$/i, '') || n; }
+  function shortNameNe(n) { return n ? (n.replace(/^न्य[ुू]\s*ह[ाो]+[ेे]?प\s+/, '').replace(/\s+चर्च$/, '') || n) : ''; }
   function points() {
     return churches.filter(hasPoint).map(function (c) { return [c.lat, c.lng]; });
   }
@@ -137,6 +144,27 @@
   }
 
   // ---- the list ----
+  function line(kind, en, np) {
+    var el = text('span', 'church-line church-' + kind, en, np);
+    return el;
+  }
+  function mapsLink(c) { return 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng; }
+  // Send the church's place to someone: the phone's share sheet, or the link copied.
+  function share(c, btn) {
+    var url = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng;
+    var name = lang() === 'np' ? (c.name_ne || c.name) : c.name;
+    var copied = function () {
+      setText(btn, 'Link copied', 'लिङ्क कपी भयो');
+      setTimeout(function () { setText(btn, 'Share location', 'स्थान पठाउनुहोस्'); }, 2500);
+    };
+    if (navigator.share) {
+      navigator.share({ title: name, text: name, url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(name + ' ' + url).then(copied, function () { window.prompt(name, url); });
+    } else {
+      window.prompt(name, url);
+    }
+  }
   function render() {
     listEl.textContent = '';
     churches.forEach(function (c) {
@@ -156,8 +184,9 @@
       else if (c.is_central) top.appendChild(text('span', 'church-tag', 'Central church', 'केन्द्रीय चर्च'));
       btn.appendChild(top);
       var where = c.address || c.plus_code;
-      if (where) btn.appendChild(text('span', 'church-where', where, c.address_ne || where));
-      if (c.service_times) btn.appendChild(text('span', 'church-when', c.service_times, c.service_times_ne || c.service_times));
+      if (where) btn.appendChild(line('where', where, c.address_ne || where));
+      if (c.service_times) btn.appendChild(line('when', c.service_times, c.service_times_ne || c.service_times));
+      btn.appendChild(hasPoint(c) ? text('span', 'church-hint', 'Show on the map', 'नक्सामा हेर्नुहोस्') : text('span', 'church-hint', 'More', 'थप'));
       btn.addEventListener('click', function () { select(c, 'list'); });
       item.appendChild(btn);
 
@@ -165,23 +194,34 @@
       var more = document.createElement('div');
       more.className = 'church-more';
       more.hidden = !on;
+      if (!hasPoint(c)) more.appendChild(text('p', 'church-nomap', 'This church is not on the map yet.', 'यो चर्च अझै नक्सामा छैन।'));
+      if (!c.service_times) {
+        var ask = text('a', 'church-ask', 'Ask us about service times', 'आराधनाको समयबारे सोध्नुहोस्');
+        ask.href = '#contact-form';
+        more.appendChild(ask);
+      }
+      var acts = document.createElement('div');
+      acts.className = 'church-acts';
       if (hasPoint(c)) {
-        var a = text('a', 'church-go', 'Get directions', 'बाटो हेर्नुहोस्');
-        a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
+        var a = text('a', 'btn btn-primary church-act', 'Get directions', 'बाटो हेर्नुहोस्');
+        a.href = mapsLink(c);
         a.target = '_blank';
         a.rel = 'noopener';
-        more.appendChild(a);
-      } else {
-        more.appendChild(text('span', 'church-nomap', 'Not on the map yet.', 'अझै नक्सामा छैन।'));
+        acts.appendChild(a);
       }
       var tel = c.phone.replace(/[^0-9+]/g, '');
       if (tel.length >= 7) {
-        var p = document.createElement('a');
-        p.className = 'church-go';
+        var p = text('a', 'btn btn-ghost church-act', 'Call ' + c.phone, 'फोन गर्नुहोस् ' + c.phone);
         p.href = 'tel:' + tel;
-        p.textContent = c.phone;
-        more.appendChild(p);
+        acts.appendChild(p);
       }
+      if (hasPoint(c)) {
+        var sh = text('button', 'btn btn-ghost church-act', 'Share location', 'स्थान पठाउनुहोस्');
+        sh.type = 'button';
+        sh.addEventListener('click', function () { share(c, sh); });
+        acts.appendChild(sh);
+      }
+      if (acts.children.length) more.appendChild(acts);
       item.appendChild(more);
       listEl.appendChild(item);
     });
@@ -210,14 +250,12 @@
     } else {
       showAll(true);
     }
-    // on a phone the map is above the list: bring it back into view after a card is pressed
-    if (from === 'list' && hasPoint(c) && window.matchMedia && window.matchMedia('(max-width: 760px)').matches && mapEl.scrollIntoView) {
-      mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (allBtn) allBtn.hidden = !hasPoint(c) || points().length < 2;
   }
 
   function say(en, np) {
     setText(statusEl, en, np);
+    statusEl.classList.remove('found');
     statusEl.hidden = false;
   }
 
@@ -250,6 +288,7 @@
       var t = kmText(withKm[0].km);
       say('Nearest to you: ' + withKm[0].name + '. ' + t.en + ', in a straight line.',
         'तपाईंको सबैभन्दा नजिक: ' + (withKm[0].name_ne || withKm[0].name) + '। ' + t.np + ', सिधा रेखामा।');
+      statusEl.classList.add('found');
     }, function (err) {
       nearBtn.disabled = false;
       if (err && err.code === 1) {
