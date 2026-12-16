@@ -443,15 +443,17 @@ img{ max-width: 100%; display: block; }
 }
 #church-map{ width:100%; height:100%; min-height:460px; font-family:'Work Sans', 'NH Deva Sans', sans-serif; }
 
-/* the pins: a drop in the page's ink colour; the chosen one is larger and filled */
-.church-pin span{
-  display:block; width:22px; height:22px; margin:4px 3px 0;
-  border-radius:50% 50% 50% 0; transform:rotate(-45deg);
-  background:#fff; border:3px solid #111; box-shadow:0 2px 6px rgba(0,0,0,.35);
-  transition:transform .15s ease, background .15s ease;
-}
-.church-pin.on span{ background:#111; border-color:#fff; transform:rotate(-45deg) scale(1.25); }
-.church-pin:focus-visible span{ outline:3px solid #1a73e8; outline-offset:2px; }
+/* the pins: a drop with a cross; the chosen one is filled and larger */
+.church-pin svg{ display:block; overflow:visible; transform-origin:50% 100%; transition:transform .15s ease; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.church-pin .pin-body{ fill:#fff; stroke:#111; stroke-width:2.5; transition:fill .15s ease; }
+.church-pin .pin-cross{ fill:#111; transition:fill .15s ease; }
+.church-pin.on svg{ transform:scale(1.2); }
+.church-pin.on .pin-body{ fill:#111; stroke:#fff; }
+.church-pin.on .pin-cross{ fill:#fff; }
+.church-pin:focus-visible{ outline:3px solid #1a73e8; outline-offset:2px; border-radius:4px; }
+/* the Google map that stands in when our own map cannot be drawn */
+#church-frame{ display:block; width:100%; height:100%; min-height:460px; border:0; }
+.church-frame-note{ margin:0; padding:64px 20px; text-align:center; color:var(--muted); }
 .you-pin span{ display:block; width:18px; height:18px; border-radius:50%; background:#1a73e8; border:3px solid #fff; box-shadow:0 0 0 2px rgba(26,115,232,.35); }
 
 .church-list{ display:flex; flex-direction:column; gap:10px; max-height:460px; overflow-y:auto; padding-right:2px; }
@@ -515,7 +517,7 @@ html[lang="ne"] .church-tag{ text-transform:none; letter-spacing:0; font-size:12
   .church-near-row{ align-items:flex-start; width:100%; }
   .church-near-row .btn{ width:100%; justify-content:center; text-align:center; }
   .map-picker{ grid-template-columns:1fr; gap:16px; margin-top:18px; }
-  #church-map{ min-height:0; height:38vh; max-height:320px; }
+  #church-map, #church-frame{ min-height:0; height:38vh; max-height:320px; }
   .church-list{ max-height:none; overflow:visible; }
   .church-acts .church-act{ flex:1 1 auto; justify-content:center; }
 }

@@ -67,6 +67,7 @@ The list of churches on the Connect page is not written in the page. `js/churche
 - If the app can't be reached, the page uses the copy in `js/churches.json`. Refresh the copy now and then (and after adding a church):
   `curl -s https://app.newhopenepal.org/api/newhope/public/churches -o js/churches.json`
 - The map is one Leaflet map with a pin for every church that has a map point; the map pictures come from OpenStreetMap (`img-src` in `nginx/security-headers.conf`). Pressing a pin or a card chooses the church; the chosen card shows "Get directions" (opens Google Maps) and the phone number.
+- If that map cannot be drawn (the library or the OpenStreetMap pictures do not load), a Google map of the chosen church takes its place, as the page had before.
 - "Say hello" on the same page shows the central church's address and service times from the app when they are filled in there; otherwise the text written in the page stays.
 - "Find the church nearest me" asks the browser where the visitor is and measures the distance in the browser. The location is not sent anywhere. For this, `nginx/security-headers.conf` allows `geolocation=(self)` and lists the app under `connect-src`.
 

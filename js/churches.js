@@ -20,6 +20,8 @@
   var pins = {};        // church id -> marker
   var youPin = null;    // where the visitor is, after "nearest me"
   var allBtn = document.getElementById('church-all');
+  var frame = null;     // a Google map of the chosen church, used when our own map cannot be drawn
+  var frameNote = null;
 
   var churches = [];
   var selected = null;
@@ -105,15 +107,62 @@
 
   // ---- the map ----
   function pinIcon(on) {
-    return L.divIcon({ className: 'church-pin' + (on ? ' on' : ''), html: '<span></span>', iconSize: [28, 36], iconAnchor: [14, 34] });
+    return L.divIcon({
+      className: 'church-pin' + (on ? ' on' : ''),
+      html: '<svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true">' +
+        '<path class="pin-body" d="M16 1.5C8 1.5 1.5 8 1.5 16c0 10.2 14.5 24.5 14.5 24.5S30.5 26.2 30.5 16C30.5 8 24 1.5 16 1.5z"/>' +
+        '<path class="pin-cross" d="M14.4 7h3.2v4.800h4.600V15h-4.600v9.500h-3.2V15H9.800v-3.2h4.600z"/></svg>',
+      iconSize: [32, 42], iconAnchor: [16, 41]
+    });
   }
+  // When our own map cannot be drawn (the library or the map pictures did not
+  // load), a Google map of the chosen church takes its place.
+  function useFrame() {
+    if (frame || !mapEl) return;
+    if (map) { map.remove(); map = null; }
+    pins = {};
+    youPin = null;
+    mapEl.hidden = true;
+    if (allBtn) allBtn.hidden = true;
+    frame = document.createElement('iframe');
+    frame.id = 'church-frame';
+    frame.setAttribute('loading', 'lazy');
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frameNote = text('p', 'church-frame-note', 'This church is not on the map yet.', 'यो चर्च अझै नक्सामा छैन।');
+    frameNote.hidden = true;
+    mapEl.parentNode.appendChild(frame);
+    mapEl.parentNode.appendChild(frameNote);
+    root.setAttribute('data-map', 'google');
+    if (selected) showInFrame(selected);
+  }
+  function showInFrame(c) {
+    if (hasPoint(c)) {
+      var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=15&output=embed';
+      if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+      frame.setAttribute('title', c.name);
+    }
+    frame.hidden = !hasPoint(c);
+    frameNote.hidden = hasPoint(c);
+  }
+
   function startMap() {
-    if (!window.L || !mapEl) return;
-    map = L.map(mapEl, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    if (!mapEl) return;
+    if (!window.L) return useFrame();
+    try {
+      map = L.map(mapEl, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    } catch (e) { map = null; return useFrame(); }
+    root.setAttribute('data-map', 'own');
+    var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-    }).addTo(map);
+    });
+    // no map picture at all (blocked, or the map service is down): use the Google map
+    var got = 0, missed = 0;
+    tiles.on('tileload', function () { got++; });
+    tiles.on('tileerror', function () { missed++; if (!got && missed >= 4) useFrame(); });
+    setTimeout(function () { if (!got && map) useFrame(); }, 9000);
+    tiles.addTo(map);
     // the wheel moves the page until the map has been clicked
     map.on('click', function () { map.scrollWheelZoom.enable(); });
     mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
@@ -124,7 +173,7 @@
       m.on('click', function () { select(c, 'pin'); });
       // the name beside the pin, without the words every church shares
       m.bindTooltip(text('span', '', shortName(c.name), shortNameNe(c.name_ne) || shortName(c.name)),
-        { permanent: true, direction: 'right', offset: [10, -20], className: 'church-label', interactive: false });
+        { permanent: true, direction: 'right', offset: [13, -25], className: 'church-label', interactive: false });
       m.addTo(map);
       pins[c.id] = m;
     });
@@ -242,6 +291,7 @@
       pins[id].setIcon(pinIcon(id === c.id));
       pins[id].setZIndexOffset(id === c.id ? 1000 : 0);
     });
+    if (frame) return showInFrame(c);
     if (!map || from === 'start') return;
     if (from === 'near' && youPin && hasPoint(c)) {
       map.fitBounds([youPin.getLatLng(), [c.lat, c.lng]], { padding: [48, 48], maxZoom: 14 });
