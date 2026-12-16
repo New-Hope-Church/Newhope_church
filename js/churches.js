@@ -1,6 +1,9 @@
-// Connect page: the list of our churches, one map with a pin for each of them,
-// and "find the church nearest me". The map is Leaflet (js/vendor/leaflet) with
-// OpenStreetMap pictures.
+// Connect page: the list of our churches, the map, and "find the church nearest me".
+// Two maps share one box:
+//   all the churches  - our own map (Leaflet in js/vendor/leaflet, OpenStreetMap
+//                       pictures) with a pin for each church;
+//   one chosen church - Google's map of that church (the embed can show one place only).
+// If our own map cannot be drawn, the Google map of a church is all there is.
 //
 // The list comes from the church app (NH_CONFIG.churchesEndpoint), where the
 // churches and their map points are kept. If the app can't be reached, the copy
@@ -20,8 +23,9 @@
   var pins = {};        // church id -> marker
   var youPin = null;    // where the visitor is, after "nearest me"
   var allBtn = document.getElementById('church-all');
-  var frame = null;     // a Google map of the chosen church, used when our own map cannot be drawn
+  var frame = null;     // Google's map of the chosen church
   var frameNote = null;
+  var ownMapFailed = false; // our own map could not be drawn: only the Google map is used
 
   var churches = [];
   var selected = null;
@@ -111,21 +115,15 @@
       className: 'church-pin' + (on ? ' on' : ''),
       html: '<svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true">' +
         '<path class="pin-body" d="M16 1.5C8 1.5 1.5 8 1.5 16c0 10.2 14.5 24.5 14.5 24.5S30.5 26.2 30.5 16C30.5 8 24 1.5 16 1.5z"/>' +
-        '<path class="pin-cross" d="M14.4 7h3.2v4.800h4.600V15h-4.600v9.500h-3.2V15H9.800v-3.2h4.600z"/></svg>',
+        '<path class="pin-cross" d="M15.2 5h1.6v2h1.8v1.5h-1.8v1.7l5.2 4.3v9.5h-4v-4.5a2 2 0 0 0-4 0V24h-4v-9.5l5.2-4.3V8.5h-1.8V7h1.8z"/></svg>',
       iconSize: [32, 42], iconAnchor: [16, 41]
     });
   }
-  // When our own map cannot be drawn (the library or the map pictures did not
-  // load), a Google map of the chosen church takes its place.
-  function useFrame() {
-    if (frame || !mapEl) return;
-    if (map) { map.remove(); map = null; }
-    pins = {};
-    youPin = null;
-    mapEl.hidden = true;
-    if (allBtn) allBtn.hidden = true;
+  function makeFrame() {
+    if (frame) return;
     frame = document.createElement('iframe');
     frame.id = 'church-frame';
+    frame.hidden = true;
     frame.setAttribute('loading', 'lazy');
     frame.setAttribute('allowfullscreen', '');
     frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -133,17 +131,48 @@
     frameNote.hidden = true;
     mapEl.parentNode.appendChild(frame);
     mapEl.parentNode.appendChild(frameNote);
-    root.setAttribute('data-map', 'google');
-    if (selected) showInFrame(selected);
   }
-  function showInFrame(c) {
-    if (hasPoint(c)) {
-      var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=15&output=embed';
-      if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
-      frame.setAttribute('title', c.name);
+  // One church: Google's map of it takes the place of the map of all churches.
+  function showOne(c) {
+    makeFrame();
+    if (!hasPoint(c)) {
+      if (!ownMapFailed) return showAllChurches();
+      frame.hidden = true;
+      frameNote.hidden = false;
+      return;
     }
-    frame.hidden = !hasPoint(c);
-    frameNote.hidden = hasPoint(c);
+    var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=15&output=embed';
+    if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+    frame.setAttribute('title', c.name);
+    frame.hidden = false;
+    frameNote.hidden = true;
+    mapEl.hidden = true;
+    if (allBtn) allBtn.hidden = ownMapFailed;
+    root.setAttribute('data-view', 'one');
+  }
+  // Back to our own map with every church on it.
+  function showAllChurches() {
+    if (!map) return;
+    if (frame) { frame.hidden = true; frameNote.hidden = true; }
+    mapEl.hidden = false;
+    if (allBtn) allBtn.hidden = true;
+    root.setAttribute('data-view', 'all');
+    map.invalidateSize();
+    showAll(false);
+  }
+  // Our own map cannot be drawn (the library or the map pictures did not load):
+  // the Google map of a church is used alone, starting with the first church.
+  function useFrame() {
+    if (ownMapFailed || !mapEl) return;
+    ownMapFailed = true;
+    if (map) { map.remove(); map = null; }
+    pins = {};
+    youPin = null;
+    mapEl.hidden = true;
+    if (allBtn) allBtn.hidden = true;
+    root.setAttribute('data-map', 'google');
+    var c = selected || churches.filter(hasPoint)[0] || churches[0];
+    if (c) select(c, 'start');
   }
 
   function startMap() {
@@ -166,7 +195,7 @@
     // the wheel moves the page until the map has been clicked
     map.on('click', function () { map.scrollWheelZoom.enable(); });
     mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
-    if (allBtn) allBtn.addEventListener('click', function () { showAll(true); allBtn.hidden = true; });
+    if (allBtn) allBtn.addEventListener('click', showAllChurches);
     churches.forEach(function (c) {
       if (!hasPoint(c)) return;
       var m = L.marker([c.lat, c.lng], { icon: pinIcon(false), title: c.name, alt: c.name, keyboard: true });
@@ -177,6 +206,7 @@
       m.addTo(map);
       pins[c.id] = m;
     });
+    root.setAttribute('data-view', 'all');
     showAll(false);
   }
   function shortName(n) { return n.replace(/^New Hope\s+/i, '').replace(/\s+Church$/i, '') || n; }
@@ -291,16 +321,9 @@
       pins[id].setIcon(pinIcon(id === c.id));
       pins[id].setZIndexOffset(id === c.id ? 1000 : 0);
     });
-    if (frame) return showInFrame(c);
+    if (ownMapFailed) return showOne(c);
     if (!map || from === 'start') return;
-    if (from === 'near' && youPin && hasPoint(c)) {
-      map.fitBounds([youPin.getLatLng(), [c.lat, c.lng]], { padding: [48, 48], maxZoom: 14 });
-    } else if (hasPoint(c)) {
-      map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 13), { duration: 0.6 });
-    } else {
-      showAll(true);
-    }
-    if (allBtn) allBtn.hidden = !hasPoint(c) || points().length < 2;
+    showOne(c);
   }
 
   function say(en, np) {
@@ -361,10 +384,8 @@
   // ---- start ----
   load().then(function (list) {
     churches = list;
-    selected = churches[0];
-    startMap();
+    startMap();   // all the churches; nothing is chosen until the visitor picks one
     render();
-    select(churches[0], 'start');
     fillCentral();
     nearBtn.hidden = false;
     nearBtn.addEventListener('click', nearMe);

@@ -55,7 +55,7 @@
       <div class="find-head">
         <div>
           <h2 class="h-section" data-en="Find a church near you" data-np="तपाईं नजिकको चर्च खोज्नुहोस्">Find a church near you</h2>
-          <p class="church-intro" data-en="Choose a church from the list or on the map." data-np="सूची वा नक्साबाट चर्च छान्नुहोस्।">Choose a church from the list or on the map.</p>
+          <p class="church-intro" data-en="Choose a church from the list or on the map to see where it is." data-np="चर्च कहाँ छ हेर्न सूची वा नक्साबाट छान्नुहोस्।">Choose a church from the list or on the map to see where it is.</p>
         </div>
         <div class="church-near-row">
           <button type="button" class="btn btn-primary" id="church-near" hidden data-en="Find the church nearest me" data-np="मेरो नजिकको चर्च खोज्नुहोस्">Find the church nearest me</button>
@@ -67,8 +67,8 @@
       <!-- map with a pin for every church, and the list; filled in by js/churches.js from the church app -->
       <div class="map-picker" id="church-picker" data-v="2026.12.16.1">
         <div class="map-frame-wrap">
+          <button type="button" class="church-all" id="church-all" hidden data-en="← All churches" data-np="← सबै चर्च">← All churches</button>
           <div id="church-map" role="region" aria-label="Map of our churches"></div>
-          <button type="button" class="church-all" id="church-all" hidden data-en="Show all churches" data-np="सबै चर्च हेर्नुहोस्">Show all churches</button>
         </div>
         <div class="church-list" id="church-list">
           <p class="church-status" data-en="Loading our churches…" data-np="हाम्रा चर्चहरू खुल्दै…">Loading our churches…</p>
