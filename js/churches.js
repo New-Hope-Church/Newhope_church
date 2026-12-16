@@ -74,6 +74,8 @@
     return list.filter(function (c) { return c && clean(c.name); }).map(function (c) {
       return {
         id: clean(c.id) || clean(c.code) || clean(c.name),
+        // the short name used in a link to this church: connect?church=ktm
+        slug: (clean(c.code) || clean(c.id)).toLowerCase().replace(/[^a-z0-9_-]/g, ''),
         name: clean(c.name), name_ne: clean(c.name_ne),
         address: clean(c.address), address_ne: clean(c.address_ne),
         plus_code: clean(c.plus_code),
@@ -260,20 +262,45 @@
     return el;
   }
   function mapsLink(c) { return 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng; }
-  // Send the church's place to someone: the phone's share sheet, or the link copied.
+  // ---- a link to one church: connect?church=ktm ----
+  function pageLink(c) {
+    return location.origin + location.pathname + (c && c.slug ? '?church=' + encodeURIComponent(c.slug) : '');
+  }
+  // the address bar follows the choice, so the page can be bookmarked or sent as it is
+  function setAddress(c) {
+    try { history.replaceState(null, '', pageLink(c) + (c ? '' : location.hash)); } catch (e) { /* not allowed here */ }
+  }
+  function wantedChurch() {
+    var m = /[?&]church=([^&#]+)/.exec(location.search);
+    if (!m) return null;
+    var want = decodeURIComponent(m[1]).toLowerCase();
+    return churches.filter(function (c) { return c.slug === want || c.id.toLowerCase() === want; })[0] || null;
+  }
+
+  // Send a church to someone: its name, where and when, the place on Google Maps
+  // and a link back to this page with the church already chosen. The phone's
+  // share sheet (WhatsApp, Messenger, SMS) when there is one, otherwise copied.
   function share(c, btn) {
-    var url = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng;
-    var name = lang() === 'np' ? (c.name_ne || c.name) : c.name;
+    var np = lang() === 'np';
+    var name = np ? (c.name_ne || c.name) : c.name;
+    var lines = [name];
+    var where = np ? (c.address_ne || c.address || c.plus_code) : (c.address || c.plus_code);
+    if (where) lines.push(where);
+    if (c.service_times) lines.push(np ? (c.service_times_ne || c.service_times) : c.service_times);
+    if (hasPoint(c)) lines.push((np ? 'नक्सा: ' : 'Map: ') + 'https://www.google.com/maps/search/?api=1&query=' + c.lat + ',' + c.lng);
+    var link = pageLink(c);
+    var all = lines.join('\n') + '\n' + link;
+    var label = btn.getAttribute('data-en'), labelNp = btn.getAttribute('data-np');
     var copied = function () {
-      setText(btn, 'Link copied', 'लिङ्क कपी भयो');
-      setTimeout(function () { setText(btn, 'Share location', 'स्थान पठाउनुहोस्'); }, 2500);
+      setText(btn, 'Copied. Paste it in a message', 'कपी भयो। सन्देशमा टाँस्नुहोस्');
+      setTimeout(function () { setText(btn, label, labelNp); }, 3000);
     };
     if (navigator.share) {
-      navigator.share({ title: name, text: name, url: url }).catch(function () {});
+      navigator.share({ title: name, text: lines.join('\n'), url: link }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(name + ' ' + url).then(copied, function () { window.prompt(name, url); });
+      navigator.clipboard.writeText(all).then(copied, function () { window.prompt(name, link); });
     } else {
-      window.prompt(name, url);
+      window.prompt(name, link);
     }
   }
   function render() {
@@ -333,12 +360,11 @@
         p.href = 'tel:' + tel;
         acts.appendChild(p);
       }
-      if (hasPoint(c)) {
-        var sh = text('button', 'btn btn-ghost church-act', 'Share location', 'स्थान पठाउनुहोस्');
-        sh.type = 'button';
-        sh.addEventListener('click', function () { share(c, sh); });
-        acts.appendChild(sh);
-      }
+      var sh = hasPoint(c) ? text('button', 'btn btn-ghost church-act', 'Share location', 'स्थान पठाउनुहोस्')
+        : text('button', 'btn btn-ghost church-act', 'Share', 'पठाउनुहोस्');
+      sh.type = 'button';
+      sh.addEventListener('click', function () { share(c, sh); });
+      acts.appendChild(sh);
       if (acts.children.length) more.appendChild(acts);
       item.appendChild(more);
       listEl.appendChild(item);
@@ -355,6 +381,7 @@
     listEl.classList.remove('one');
     if (ownMapFailed) return; // the Google map always needs a church: only the list opens up
     selected = null;
+    setAddress(null);
     Array.prototype.forEach.call(listEl.querySelectorAll('.church-item'), function (item) {
       item.classList.remove('active');
       var b = item.querySelector('.church-pick'), m = item.querySelector('.church-more');
@@ -369,6 +396,7 @@
   function select(c, from) {
     selected = c;
     listEl.classList.add('one'); // only the chosen church stays in the list, until it is closed
+    if (from !== 'start') setAddress(c);
     Array.prototype.forEach.call(listEl.querySelectorAll('.church-item'), function (item) {
       var on = item.getAttribute('data-id') === c.id;
       item.classList.toggle('active', on);
@@ -443,8 +471,15 @@
   // ---- start ----
   load().then(function (list) {
     churches = list;
+    var wanted = wantedChurch();   // the page was opened with a link to one church
+    if (wanted) selected = wanted;
     startMap();   // all the churches; nothing is chosen until the visitor picks one
     render();
+    if (wanted) {
+      select(wanted, 'link');
+      var sec = document.getElementById('visit-map');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView();
+    }
     fillCentral();
     nearBtn.hidden = false;
     nearBtn.addEventListener('click', nearMe);
