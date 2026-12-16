@@ -28,8 +28,10 @@ Pages link to each other without `.html` (`href="events"`); nginx adds it.
 ```
 css/style.css          site styles
 css/camp-photos.css    camp photo pages
-js/config.js           web addresses of the Google Apps Script web apps
-js/script.js           every page: English/Nepali switch, menu, map picker, scroll effects, photo strip
+js/config.js           web addresses of the Google Apps Script web apps and of the church app's list of churches
+js/script.js           every page: English/Nepali switch, menu, scroll effects, photo strip
+js/churches.js         Connect page: the list of churches, the map and "find the church nearest me"
+js/churches.json       copy of the list of churches, used when the church app can't be reached
 js/forms.js            Connect, Give and Youth Camp pages: forms and the Give page tabs
 js/camp-photos.js      camp photo pages
 partials/              the header (menu) and footer shared by every page
@@ -54,6 +56,16 @@ Dockerfile             builds the image
 - **New pages** need a `<meta name="description">`, the `og:` tags and a canonical link in `<head>` (copy them from a similar page), and an entry in `sitemap.xml`.
 - **New top-level files** the site needs (like `robots.txt`) must be added to the `COPY` line in the `Dockerfile`, which only publishes what it lists.
 - **After changing CSS or JS,** raise the number in `version.txt` and in the `?v=` after `style.css` and every `js/` file on every page, so browsers load the new version.
+
+## Churches and the map (Connect page)
+
+The list of churches on the Connect page is not written in the page. `js/churches.js` reads it from the church app (`churchesEndpoint` in `js/config.js`, https://app.newhopenepal.org), where each church's name, address, service times and map point are kept: Churches → Edit details → "On the website". A change there shows on the website within an hour, with nothing to publish.
+
+- A church appears only when "On the website" is turned on for it in the app.
+- A church without a map point is listed, but has no map and is left out of "find the church nearest me". Paste its Google Maps link in the app to add the point.
+- If the app can't be reached, the page uses the copy in `js/churches.json`. Refresh the copy now and then (and after adding a church):
+  `curl -s https://app.newhopenepal.org/api/newhope/public/churches -o js/churches.json`
+- "Find the church nearest me" asks the browser where the visitor is and measures the distance in the browser. The location is not sent anywhere. For this, `nginx/security-headers.conf` allows `geolocation=(self)` and lists the app under `connect-src`.
 
 ## Forms (Google Apps Script)
 

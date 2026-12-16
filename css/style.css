@@ -468,6 +468,35 @@ img{ max-width: 100%; display: block; }
   color: var(--ink);
 }
 
+/* the list comes from the church app (js/churches.js) */
+.church-intro{ margin: 10px 0 0; color: var(--muted); max-width: 60ch; }
+.church-near-row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:16px; }
+.church-private{ font-size:13px; color:var(--muted); }
+.church-status{ margin:12px 0 0; font-size:15px; color:var(--ink); }
+.church-list .church-status{ color:var(--muted); margin:0; }
+.map-col{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+.church-nomap{ margin:0; padding:48px 20px; text-align:center; color:var(--muted); }
+.church-detail{
+  display:flex; flex-direction:column; gap:4px;
+  padding:14px 16px; border:1px solid var(--line); border-radius:4px; background:var(--paper);
+  font-size:15px;
+}
+.church-detail-name{
+  font-family:'Fraunces', 'NH Deva Serif', serif; font-weight:500; font-size:20px; color:var(--ink);
+}
+.church-links{ display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:6px; }
+.church-links a{ color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:3px; padding:6px 0; }
+.church-item .church-tag{
+  align-self:flex-start; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+  color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:2px 8px;
+}
+.church-item.active .church-tag{ border-color:var(--ink); }
+.church-item .church-km, .church-detail .church-km{ color:var(--ink); font-weight:600; font-size:13px; }
+.church-item:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+html[lang="ne"] .church-item .church-tag{ text-transform:none; letter-spacing:0; font-size:12px; }
+/* display rules above would otherwise show what is marked hidden */
+#visit-map [hidden]{ display:none !important; }
+
 @media (max-width: 760px){
   .map-picker{ grid-template-columns:1fr !important; }
 }
