@@ -152,19 +152,6 @@ document.addEventListener('DOMContentLoaded', function () {
     else if (darkQuery.addListener) { darkQuery.addListener(onSystemTheme); }
   }
 
-  // Church map picker (Connect page): swap the embedded map when a campus is chosen.
-  var mapFrame = document.getElementById('church-map');
-  var churchItems = document.querySelectorAll('.church-item');
-  if (mapFrame && churchItems.length) {
-    churchItems.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        mapFrame.src = btn.dataset.src;
-        churchItems.forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-      });
-    });
-  }
-
   // Scroll reveal: content below the hero fades and rises into place the first
   // time it scrolls into view; items in the same row follow one another.
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

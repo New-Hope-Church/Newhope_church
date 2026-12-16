@@ -21,8 +21,9 @@
 <link rel="apple-touch-icon" href="pictures/icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="css/style.css?v=2026.11.26.14">
-<script src="js/theme.js?v=2026.11.26.14"></script>
+<link rel="stylesheet" href="js/vendor/leaflet/leaflet.css?v=1.9.4">
+<link rel="stylesheet" href="css/style.css?v=2026.12.16.1">
+<script src="js/theme.js?v=2026.12.16.1"></script>
 <style>
   .form-row{ display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
   .form-row label{ font-size:14px; font-weight:600; }
@@ -49,13 +50,42 @@
     </div>
   </section>
 
-  <section class="flush-top">
-    <div class="wrap connect-cards">
-      <a id="visit" href="#visit-map" class="card connect-card">
-        <span class="tag" data-en="In person" data-np="प्रत्यक्ष रूपमा">In person</span>
-        <h3 data-en="Visit Us" data-np="हामीलाई भेट्न आउनुहोस्">Visit Us</h3>
-        <p data-en="Saturdays, 10:30 &amp; 12:30 PM at our New Hope Churches — arrive a little early." data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३० बजे हाम्रा न्यू होप मण्डलीहरूमा — अलि चाँडै आउनुहोस्।">Saturdays, 10:30 & 12:30 PM at our New Hope Churches — arrive a little early.</p>
-      </a>
+  <section id="visit-map" class="flush-top find-church">
+    <div class="wrap">
+      <div class="find-head">
+        <div>
+          <h2 class="h-section" data-en="Find a church near you" data-np="तपाईं नजिकको चर्च खोज्नुहोस्">Find a church near you</h2>
+          <p class="church-intro" data-en="Choose a church from the list or on the map to see where it is." data-np="चर्च कहाँ छ हेर्न सूची वा नक्साबाट छान्नुहोस्।">Choose a church from the list or on the map to see where it is.</p>
+        </div>
+        <div class="church-near-row">
+          <button type="button" class="btn btn-primary" id="church-near" hidden data-en="Find the church nearest me" data-np="मेरो नजिकको चर्च खोज्नुहोस्">Find the church nearest me</button>
+          <span class="church-private" data-en="Your location stays on your device." data-np="तपाईंको स्थान तपाईंकै यन्त्रमा रहन्छ।">Your location stays on your device.</span>
+        </div>
+      </div>
+      <p role="status" class="church-status" id="church-status" hidden></p>
+
+      <!-- map with a pin for every church, and the list; filled in by js/churches.js from the church app -->
+      <div class="map-picker" id="church-picker" data-v="2026.12.16.1">
+        <div class="map-frame-wrap">
+          <div class="church-bar" id="church-bar" hidden>
+            <button type="button" class="church-all" id="church-all" data-en="← All churches" data-np="← सबै चर्च">← All churches</button>
+            <a class="church-open" id="church-open" href="https://www.google.com/maps" target="_blank" rel="noopener" data-en="Open in Google Maps ↗" data-np="Google Maps मा खोल्नुहोस् ↗">Open in Google Maps ↗</a>
+          </div>
+          <div id="church-map" role="region" aria-label="Map of our churches"></div>
+        </div>
+        <div class="church-list" id="church-list">
+          <p class="church-status" data-en="Loading our churches…" data-np="हाम्रा चर्चहरू खुल्दै…">Loading our churches…</p>
+        </div>
+      </div>
+      <noscript><p class="church-status">New Hope Banepa (central church): <a href="https://www.google.com/maps?q=27.6339107,85.5227328">open in Google Maps</a>.</p></noscript>
+    </div>
+  </section>
+
+  <section class="line-top">
+    <div class="wrap">
+      <h2 class="h-section" data-en="Other ways to connect" data-np="जोडिने अरू तरिकाहरू">Other ways to connect</h2>
+    </div>
+    <div class="wrap connect-cards three">
       <a id="groups" href="groups" class="card connect-card">
         <span class="tag" data-en="Small groups" data-np="साना समूहहरू">Small groups</span>
         <h3 data-en="Groups" data-np="समूहहरू">Groups</h3>
@@ -84,11 +114,11 @@
         <div style="margin-top:32px; display:flex; flex-direction:column; gap:16px; font-size:15px;">
           <div>
             <strong data-en="Address" data-np="ठेगाना">Address</strong><br>
-            <span style="color:var(--muted);" data-en="Banepa, Kavre, Nepal" data-np="बनेपा, काभ्रे, नेपाल">Banepa, Kavre, Nepal</span>
+            <span id="central-address" style="color:var(--muted);" data-en="Banepa, Kavre, Nepal" data-np="बनेपा, काभ्रे, नेपाल">Banepa, Kavre, Nepal</span>
           </div>
           <div>
             <strong data-en="Service times" data-np="आराधनाको समय">Service times</strong><br>
-            <span style="color:var(--muted);" data-en="Saturday, 10:30 AM &amp; 12:30 PM" data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३०">Saturday, 10:30 AM & 12:30 PM</span>
+            <span id="central-times" style="color:var(--muted);" data-en="Saturday, 10:30 AM &amp; 12:30 PM" data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३०">Saturday, 10:30 AM & 12:30 PM</span>
           </div>
           <div>
             <strong data-en="Email" data-np="इमेल">Email</strong><br>
@@ -116,56 +146,15 @@
     </div>
   </section>
 
-  <section id="visit-map" style="background:var(--paper); border-top:1px solid var(--line); padding-bottom:0;">
-  <div class="wrap" style="padding-bottom:32px;">
-    <h2 class="h-section" data-en="Our church near you." data-np="तपाईं नजिकैको हाम्रो चर्च">Our church near you.</h2>
-    <div class="map-picker" style="margin-top:20px;">
-
-      <!-- LEFT: map -->
-      <div class="map-frame-wrap">
-        <iframe id="church-map"
-          src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d892.8786099356183!2d85.52283634907381!3d27.63397051985811!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb090046f56a6b%3A0x4c1b291993f486cc!2sNEW%20HOPE%20KAVRE%20CHURCH!5e1!3m2!1sen!2snp!4v1789358273656!5m2!1sen!2snp"
-          allowfullscreen="" loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin">
-        </iframe>
-      </div>
-
-      <!-- RIGHT: church list -->
-      <div class="church-list">
-        <button type="button" class="church-item active"
-          data-src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d892.8786099356183!2d85.52283634907381!3d27.63397051985811!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb090046f56a6b%3A0x4c1b291993f486cc!2sNEW%20HOPE%20KAVRE%20CHURCH!5e1!3m2!1sen!2snp!4v1789358273656!5m2!1sen!2snp">
-          <strong>New Hope Kavre Church</strong>
-          <span>JGMF+H3P, Banepa, Bagmati Province 45210</span>
-        </button>
-
-        <button type="button" class="church-item"
-          data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d57069.59636073262!2d85.24899408689247!3d27.776566842322904!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb1f1660f01d15%3A0x6bc8f6a111170a6d!2sTarakeshwar%2C%20Bagmati%20Province!5e1!3m2!1sen!2snp!4v1789360051380!5m2!1sen!2snp">
-          <strong>New Hope Kathmandu Church</strong>
-          <span>Tarakeshwar, Kathmandu, Nepal</span>
-        </button>
-
-        <button type="button" class="church-item"
-          data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3575.501484353169!2d85.53883627550266!3d27.511549276295447!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb0b0016cb52ab%3A0x35e3ad766bd83ad8!2sNew%20Hope%20Kavre%20Church!5e1!3m2!1sen!2snp!4v1789360003675!5m2!1sen!2snp">
-          <strong>New Hope Kavre Church</strong>
-          <span>GG6R+JH7, Mahankal Chaur, Bagmati Province 45200</span>
-        </button>
-
-        <button type="button" class="church-item"     
-          data-src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2523.9859671443764!2d84.45587771265778!3d27.697004124118674!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3994e54a2a743585%3A0xc37a285bb5fe189d!2sJiudopani%20Church!5e1!3m2!1sen!2snp!4v1789359583674!5m2!1sen!2snp">
-          <strong>New Hope Jiudopani Church</strong>
-          <span>MFW4+PH9, Bharatpur, Bagmati Province 44207</span>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
 
 </main>
 
 <!--# include file="/partials/footer.html" -->
 
-<script src="js/config.js?v=2026.11.26.14"></script>
-<script src="js/script.js?v=2026.11.26.14"></script>
-<script src="js/forms.js?v=2026.11.26.14"></script>
+<script src="js/config.js?v=2026.12.16.1"></script>
+<script src="js/script.js?v=2026.12.16.1"></script>
+<script src="js/forms.js?v=2026.12.16.1"></script>
+<script src="js/vendor/leaflet/leaflet.js?v=1.9.4"></script>
+<script src="js/churches.js?v=2026.12.16.1"></script>
 </body>
 </html>
