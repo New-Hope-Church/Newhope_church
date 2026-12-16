@@ -31,6 +31,7 @@ css/camp-photos.css    camp photo pages
 js/config.js           web addresses of the Google Apps Script web apps and of the church app's list of churches
 js/script.js           every page: English/Nepali switch, menu, scroll effects, photo strip
 js/churches.js         Connect page: the list of churches, the map and "find the church nearest me"
+js/vendor/leaflet/     the map library (Leaflet 1.9.4), kept with the site so nothing is loaded from another server
 js/churches.json       copy of the list of churches, used when the church app can't be reached
 js/forms.js            Connect, Give and Youth Camp pages: forms and the Give page tabs
 js/camp-photos.js      camp photo pages
@@ -65,6 +66,8 @@ The list of churches on the Connect page is not written in the page. `js/churche
 - A church without a map point is listed, but has no map and is left out of "find the church nearest me". Paste its Google Maps link in the app to add the point.
 - If the app can't be reached, the page uses the copy in `js/churches.json`. Refresh the copy now and then (and after adding a church):
   `curl -s https://app.newhopenepal.org/api/newhope/public/churches -o js/churches.json`
+- The map is one Leaflet map with a pin for every church that has a map point; the map pictures come from OpenStreetMap (`img-src` in `nginx/security-headers.conf`). Pressing a pin or a card chooses the church; the chosen card shows "Get directions" (opens Google Maps) and the phone number.
+- "Say hello" on the same page shows the central church's address and service times from the app when they are filled in there; otherwise the text written in the page stays.
 - "Find the church nearest me" asks the browser where the visitor is and measures the distance in the browser. The location is not sent anywhere. For this, `nginx/security-headers.conf` allows `geolocation=(self)` and lists the app under `connect-src`.
 
 ## Forms (Google Apps Script)

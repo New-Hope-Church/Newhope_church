@@ -1,4 +1,6 @@
-// Connect page: the list of our churches, the map, and "find the church nearest me".
+// Connect page: the list of our churches, one map with a pin for each of them,
+// and "find the church nearest me". The map is Leaflet (js/vendor/leaflet) with
+// OpenStreetMap pictures.
 //
 // The list comes from the church app (NH_CONFIG.churchesEndpoint), where the
 // churches and their map points are kept. If the app can't be reached, the copy
@@ -10,11 +12,13 @@
   if (!root) return;
 
   var listEl = document.getElementById('church-list');
-  var frame = document.getElementById('church-map');
-  var noMap = document.getElementById('church-nomap');
-  var detail = document.getElementById('church-detail');
+  var mapEl = document.getElementById('church-map');
   var nearBtn = document.getElementById('church-near');
   var statusEl = document.getElementById('church-status');
+
+  var map = null;       // the Leaflet map (null when the library did not load)
+  var pins = {};        // church id -> marker
+  var youPin = null;    // where the visitor is, after "nearest me"
 
   var churches = [];
   var selected = null;
@@ -98,72 +102,117 @@
     });
   }
 
-  // ---- drawing ----
+  // ---- the map ----
+  function pinIcon(on) {
+    return L.divIcon({ className: 'church-pin' + (on ? ' on' : ''), html: '<span></span>', iconSize: [28, 36], iconAnchor: [14, 34] });
+  }
+  function startMap() {
+    if (!window.L || !mapEl) return;
+    map = L.map(mapEl, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+    // the wheel moves the page until the map has been clicked
+    map.on('click', function () { map.scrollWheelZoom.enable(); });
+    mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
+    churches.forEach(function (c) {
+      if (!hasPoint(c)) return;
+      var m = L.marker([c.lat, c.lng], { icon: pinIcon(false), title: c.name, alt: c.name, keyboard: true });
+      m.on('click', function () { select(c, 'pin'); });
+      m.addTo(map);
+      pins[c.id] = m;
+    });
+    showAll(false);
+  }
+  function points() {
+    return churches.filter(hasPoint).map(function (c) { return [c.lat, c.lng]; });
+  }
+  function showAll(animate) {
+    if (!map) return;
+    var pts = points();
+    if (!pts.length) return map.setView([27.7, 85.3], 8);
+    if (pts.length === 1) return map.setView(pts[0], 13);
+    map.fitBounds(pts, { padding: [36, 36], animate: animate });
+  }
+
+  // ---- the list ----
   function render() {
     listEl.textContent = '';
     churches.forEach(function (c) {
+      var on = !!selected && selected.id === c.id;
+      var item = document.createElement('div');
+      item.className = 'church-item' + (on ? ' active' : '');
+      item.setAttribute('data-id', c.id);
+
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'church-item' + (selected && selected.id === c.id ? ' active' : '');
-      btn.setAttribute('data-id', c.id);
-      btn.setAttribute('aria-pressed', selected && selected.id === c.id ? 'true' : 'false');
-      btn.appendChild(text('strong', '', c.name, c.name_ne));
-      if (c.is_central) btn.appendChild(text('span', 'church-tag', 'Central church', 'केन्द्रीय चर्च'));
+      btn.className = 'church-pick';
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      var top = document.createElement('span');
+      top.className = 'church-top';
+      top.appendChild(text('strong', '', c.name, c.name_ne));
+      if (c.km !== null) { var t = kmText(c.km); top.appendChild(text('span', 'church-km', t.en, t.np)); }
+      else if (c.is_central) top.appendChild(text('span', 'church-tag', 'Central church', 'केन्द्रीय चर्च'));
+      btn.appendChild(top);
       var where = c.address || c.plus_code;
-      if (where) btn.appendChild(text('span', '', where, c.address_ne || where));
-      if (c.km !== null) { var t = kmText(c.km); btn.appendChild(text('span', 'church-km', t.en, t.np)); }
-      btn.addEventListener('click', function () { select(c, true); });
-      listEl.appendChild(btn);
+      if (where) btn.appendChild(text('span', 'church-where', where, c.address_ne || where));
+      if (c.service_times) btn.appendChild(text('span', 'church-when', c.service_times, c.service_times_ne || c.service_times));
+      btn.addEventListener('click', function () { select(c, 'list'); });
+      item.appendChild(btn);
+
+      // what a visitor does next, shown for the chosen church only
+      var more = document.createElement('div');
+      more.className = 'church-more';
+      more.hidden = !on;
+      if (hasPoint(c)) {
+        var a = text('a', 'church-go', 'Get directions', 'बाटो हेर्नुहोस्');
+        a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        more.appendChild(a);
+      } else {
+        more.appendChild(text('span', 'church-nomap', 'Not on the map yet.', 'अझै नक्सामा छैन।'));
+      }
+      var tel = c.phone.replace(/[^0-9+]/g, '');
+      if (tel.length >= 7) {
+        var p = document.createElement('a');
+        p.className = 'church-go';
+        p.href = 'tel:' + tel;
+        p.textContent = c.phone;
+        more.appendChild(p);
+      }
+      item.appendChild(more);
+      listEl.appendChild(item);
     });
   }
 
-  function select(c, byHand) {
+  // from: 'list' (a card was pressed), 'pin' (a pin on the map), 'near', or 'start'
+  function select(c, from) {
     selected = c;
-    Array.prototype.forEach.call(listEl.children, function (b) {
-      var on = b.getAttribute('data-id') === c.id;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    Array.prototype.forEach.call(listEl.children, function (item) {
+      var on = item.getAttribute('data-id') === c.id;
+      item.classList.toggle('active', on);
+      var b = item.querySelector('.church-pick'), m = item.querySelector('.church-more');
+      if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (m) m.hidden = !on;
+      if (on && from === 'pin' && item.scrollIntoView) item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
-
-    if (hasPoint(c)) {
-      var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=15&output=embed';
-      if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
-      frame.setAttribute('title', c.name);
-      frame.hidden = false;
-      noMap.hidden = true;
+    Object.keys(pins).forEach(function (id) {
+      pins[id].setIcon(pinIcon(id === c.id));
+      pins[id].setZIndexOffset(id === c.id ? 1000 : 0);
+    });
+    if (!map || from === 'start') return;
+    if (from === 'near' && youPin && hasPoint(c)) {
+      map.fitBounds([youPin.getLatLng(), [c.lat, c.lng]], { padding: [48, 48], maxZoom: 14 });
+    } else if (hasPoint(c)) {
+      map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 13), { duration: 0.6 });
     } else {
-      frame.hidden = true;
-      noMap.hidden = false;
+      showAll(true);
     }
-
-    detail.textContent = '';
-    detail.appendChild(text('strong', 'church-detail-name', c.name, c.name_ne));
-    var where = c.address || c.plus_code;
-    if (where) detail.appendChild(text('span', '', where, c.address_ne || where));
-    if (c.service_times) detail.appendChild(text('span', '', 'Services: ' + c.service_times, 'सेवा: ' + (c.service_times_ne || c.service_times)));
-    if (c.km !== null) { var t = kmText(c.km); detail.appendChild(text('span', 'church-km', t.en, t.np)); }
-    var links = document.createElement('span');
-    links.className = 'church-links';
-    if (hasPoint(c)) {
-      var a = text('a', '', 'Get directions', 'बाटो हेर्नुहोस्');
-      a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      links.appendChild(a);
-    }
-    var tel = c.phone.replace(/[^0-9+]/g, '');
-    if (tel.length >= 7) {
-      var p = document.createElement('a');
-      p.href = 'tel:' + tel;
-      p.textContent = c.phone;
-      links.appendChild(p);
-    }
-    if (links.children.length) detail.appendChild(links);
-    detail.hidden = false;
-
-    // on a phone the map is above the list: bring it back into view after a tap
-    if (byHand && window.matchMedia && window.matchMedia('(max-width: 760px)').matches && root.scrollIntoView) {
-      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // on a phone the map is above the list: bring it back into view after a card is pressed
+    if (from === 'list' && hasPoint(c) && window.matchMedia && window.matchMedia('(max-width: 760px)').matches && mapEl.scrollIntoView) {
+      mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 
@@ -191,9 +240,13 @@
         render();
         return say('None of our churches is on the map yet. Please choose one from the list.', 'हाम्रा कुनै पनि चर्च अझै नक्सामा छैनन्। कृपया सूचीबाट छान्नुहोस्।');
       }
+      if (map) {
+        if (youPin) youPin.setLatLng([lat, lng]);
+        else youPin = L.marker([lat, lng], { icon: L.divIcon({ className: 'you-pin', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] }), interactive: false, keyboard: false }).addTo(map);
+      }
       selected = withKm[0];
       render();
-      select(withKm[0], false);
+      select(withKm[0], 'near');
       var t = kmText(withKm[0].km);
       say('Nearest to you: ' + withKm[0].name + '. ' + t.en + ', in a straight line.',
         'तपाईंको सबैभन्दा नजिक: ' + (withKm[0].name_ne || withKm[0].name) + '। ' + t.np + ', सिधा रेखामा।');
@@ -207,17 +260,28 @@
     }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
   }
 
+  // "Say hello" shows the central church's address and service times when the app has them
+  function fillCentral() {
+    var c = churches.filter(function (x) { return x.is_central; })[0];
+    if (!c) return;
+    var a = document.getElementById('central-address'), w = document.getElementById('central-times');
+    if (a && c.address) setText(a, c.address, c.address_ne || c.address);
+    if (w && c.service_times) setText(w, c.service_times, c.service_times_ne || c.service_times);
+  }
+
   // ---- start ----
   load().then(function (list) {
     churches = list;
     selected = churches[0];
+    startMap();
     render();
-    select(churches[0], false);
+    select(churches[0], 'start');
+    fillCentral();
     nearBtn.hidden = false;
     nearBtn.addEventListener('click', nearMe);
     root.setAttribute('data-ready', '1');
   }).catch(function () {
-    // neither the app nor the copy could be read: the map of the central church stays
+    // neither the app nor the copy could be read
     listEl.textContent = '';
     listEl.appendChild(text('p', 'church-status', 'The list of churches could not be loaded. Please try again later.', 'चर्चहरूको सूची खोल्न सकिएन। कृपया पछि फेरि प्रयास गर्नुहोस्।'));
     root.setAttribute('data-ready', '0');

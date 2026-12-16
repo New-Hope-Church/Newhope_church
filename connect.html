@@ -21,6 +21,7 @@
 <link rel="apple-touch-icon" href="pictures/icons/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="js/vendor/leaflet/leaflet.css?v=1.9.4">
 <link rel="stylesheet" href="css/style.css?v=2026.12.16.1">
 <script src="js/theme.js?v=2026.12.16.1"></script>
 <style>
@@ -49,13 +50,38 @@
     </div>
   </section>
 
-  <section class="flush-top">
-    <div class="wrap connect-cards">
-      <a id="visit" href="#visit-map" class="card connect-card">
-        <span class="tag" data-en="In person" data-np="प्रत्यक्ष रूपमा">In person</span>
-        <h3 data-en="Visit Us" data-np="हामीलाई भेट्न आउनुहोस्">Visit Us</h3>
-        <p data-en="Saturdays, 10:30 &amp; 12:30 PM at our New Hope Churches — arrive a little early." data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३० बजे हाम्रा न्यू होप मण्डलीहरूमा — अलि चाँडै आउनुहोस्।">Saturdays, 10:30 & 12:30 PM at our New Hope Churches — arrive a little early.</p>
-      </a>
+  <section id="visit-map" class="flush-top find-church">
+    <div class="wrap">
+      <div class="find-head">
+        <div>
+          <h2 class="h-section" data-en="Find a church near you" data-np="तपाईं नजिकको चर्च खोज्नुहोस्">Find a church near you</h2>
+          <p class="church-intro" data-en="Choose a church from the list or on the map." data-np="सूची वा नक्साबाट चर्च छान्नुहोस्।">Choose a church from the list or on the map.</p>
+        </div>
+        <div class="church-near-row">
+          <button type="button" class="btn btn-primary" id="church-near" hidden data-en="Find the church nearest me" data-np="मेरो नजिकको चर्च खोज्नुहोस्">Find the church nearest me</button>
+          <span class="church-private" data-en="Your location stays on your device." data-np="तपाईंको स्थान तपाईंकै यन्त्रमा रहन्छ।">Your location stays on your device.</span>
+        </div>
+      </div>
+      <p role="status" class="church-status" id="church-status" hidden></p>
+
+      <!-- map with a pin for every church, and the list; filled in by js/churches.js from the church app -->
+      <div class="map-picker" id="church-picker" data-v="2026.12.16.1">
+        <div class="map-frame-wrap">
+          <div id="church-map" role="region" aria-label="Map of our churches"></div>
+        </div>
+        <div class="church-list" id="church-list">
+          <p class="church-status" data-en="Loading our churches…" data-np="हाम्रा चर्चहरू खुल्दै…">Loading our churches…</p>
+        </div>
+      </div>
+      <noscript><p class="church-status">New Hope Banepa (central church): <a href="https://www.google.com/maps?q=27.6339107,85.5227328">open in Google Maps</a>.</p></noscript>
+    </div>
+  </section>
+
+  <section class="line-top">
+    <div class="wrap">
+      <h2 class="h-section" data-en="Other ways to connect" data-np="जोडिने अरू तरिकाहरू">Other ways to connect</h2>
+    </div>
+    <div class="wrap connect-cards three">
       <a id="groups" href="groups" class="card connect-card">
         <span class="tag" data-en="Small groups" data-np="साना समूहहरू">Small groups</span>
         <h3 data-en="Groups" data-np="समूहहरू">Groups</h3>
@@ -84,11 +110,11 @@
         <div style="margin-top:32px; display:flex; flex-direction:column; gap:16px; font-size:15px;">
           <div>
             <strong data-en="Address" data-np="ठेगाना">Address</strong><br>
-            <span style="color:var(--muted);" data-en="Banepa, Kavre, Nepal" data-np="बनेपा, काभ्रे, नेपाल">Banepa, Kavre, Nepal</span>
+            <span id="central-address" style="color:var(--muted);" data-en="Banepa, Kavre, Nepal" data-np="बनेपा, काभ्रे, नेपाल">Banepa, Kavre, Nepal</span>
           </div>
           <div>
             <strong data-en="Service times" data-np="आराधनाको समय">Service times</strong><br>
-            <span style="color:var(--muted);" data-en="Saturday, 10:30 AM &amp; 12:30 PM" data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३०">Saturday, 10:30 AM & 12:30 PM</span>
+            <span id="central-times" style="color:var(--muted);" data-en="Saturday, 10:30 AM &amp; 12:30 PM" data-np="शनिबार, बिहान १०:३० र दिउँसो १२:३०">Saturday, 10:30 AM & 12:30 PM</span>
           </div>
           <div>
             <strong data-en="Email" data-np="इमेल">Email</strong><br>
@@ -116,38 +142,6 @@
     </div>
   </section>
 
-  <section id="visit-map" style="background:var(--paper); border-top:1px solid var(--line); padding-bottom:0;">
-  <div class="wrap" style="padding-bottom:32px;">
-    <h2 class="h-section" data-en="Our church near you." data-np="तपाईं नजिकैको हाम्रो चर्च">Our church near you.</h2>
-    <p class="church-intro" data-en="Choose a church to see it on the map, or let us find the one nearest you." data-np="नक्सामा हेर्न चर्च छान्नुहोस्, वा तपाईंको सबैभन्दा नजिकको चर्च हामी खोजिदिन्छौं।">Choose a church to see it on the map, or let us find the one nearest you.</p>
-    <div class="church-near-row">
-      <button type="button" class="btn btn-primary" id="church-near" hidden data-en="Find the church nearest me" data-np="मेरो नजिकको चर्च खोज्नुहोस्">Find the church nearest me</button>
-      <span class="church-private" data-en="Your location stays on your device." data-np="तपाईंको स्थान तपाईंकै यन्त्रमा रहन्छ।">Your location stays on your device.</span>
-    </div>
-    <p role="status" class="church-status" id="church-status" hidden></p>
-
-    <div class="map-picker" id="church-picker" data-v="2026.12.16.1" style="margin-top:20px;">
-
-      <!-- LEFT: map of the chosen church (the central church until the list has loaded) -->
-      <div class="map-col">
-        <div class="map-frame-wrap">
-          <iframe id="church-map" title="New Hope Banepa"
-            src="https://www.google.com/maps?q=27.6339107,85.5227328&amp;z=15&amp;output=embed"
-            allowfullscreen="" loading="lazy"
-            referrerpolicy="strict-origin-when-cross-origin">
-          </iframe>
-          <p class="church-nomap" id="church-nomap" hidden data-en="This church is not on the map yet." data-np="यो चर्च अझै नक्सामा छैन।">This church is not on the map yet.</p>
-        </div>
-        <div class="church-detail" id="church-detail" hidden></div>
-      </div>
-
-      <!-- RIGHT: the churches, filled in by js/churches.js from the church app -->
-      <div class="church-list" id="church-list">
-        <p class="church-status" data-en="Loading our churches…" data-np="हाम्रा चर्चहरू खुल्दै…">Loading our churches…</p>
-      </div>
-    </div>
-  </div>
-</section>
 
 </main>
 
@@ -156,6 +150,7 @@
 <script src="js/config.js?v=2026.12.16.1"></script>
 <script src="js/script.js?v=2026.12.16.1"></script>
 <script src="js/forms.js?v=2026.12.16.1"></script>
+<script src="js/vendor/leaflet/leaflet.js?v=1.9.4"></script>
 <script src="js/churches.js?v=2026.12.16.1"></script>
 </body>
 </html>
