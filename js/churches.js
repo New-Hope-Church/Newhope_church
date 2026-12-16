@@ -141,7 +141,8 @@
       frameNote.hidden = false;
       return;
     }
-    var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=15&output=embed';
+    // t=h: the satellite picture with road and place names on it
+    var src = 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '&z=17&t=h&output=embed';
     if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
     frame.setAttribute('title', c.name);
     frame.hidden = false;
